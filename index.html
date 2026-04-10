@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电邮格式找不同游戏</title>
+    
+    <!-- 引入 Tailwind CSS 进行页面美化 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 引入 Babel 使得浏览器能直接看懂 React 代码 -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- 引入站酷快乐体 -->
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+
+    <style>
+        @keyframes popIn {
+            0% { transform: scale(0.8) translateY(20px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-pop-in {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        body { margin: 0; padding: 0; overflow-x: hidden; }
+    </style>
+</head>
+<body>
+    <!-- 游戏将被渲染到这里 -->
+    <div id="root"></div>
+
+    <!-- 游戏的核心逻辑代码 -->
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- 烟花特效组件 ---
+        const Fireworks = () => {
+            const canvasRef = useRef(null);
+            useEffect(() => {
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d');
+                
+                const resize = () => {
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                };
+                resize();
+                window.addEventListener('resize', resize);
+
+                const particles = [];
+                const colors = ['#ff4b4b', '#4caf50', '#2196f3', '#ffeb3b', '#e91e63', '#00bcd4', '#ff9800'];
+
+                const createFirework = (x, y) => {
+                    const count = 100;
+                    for (let i = 0; i < count; i++) {
+                        const angle = Math.random() * Math.PI * 2;
+                        const speed = Math.random() * 6 + 2;
+                        particles.push({
+                            x, y,
+                            vx: Math.cos(angle) * speed,
+                            vy: Math.sin(angle) * speed,
+                            color: colors[Math.floor(Math.random() * colors.length)],
+                            alpha: 1,
+                            decay: Math.random() * 0.015 + 0.015
+                        });
+                    }
+                };
+
+                // 一开始在屏幕中央爆炸一朵
+                createFirework(canvas.width / 2, canvas.height / 3);
+
+                // 持续产生随机烟花
+                const interval = setInterval(() => {
+                    createFirework(
+                        Math.random() * canvas.width * 0.8 + canvas.width * 0.1,
+                        Math.random() * (canvas.height * 0.5)
+                    );
+                }, 600);
+
+                let animationFrame;
+                const loop = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    for (let i = particles.length - 1; i >= 0; i--) {
+                        const p = particles[i];
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += 0.1; // 重力下坠效果
+                        p.alpha -= p.decay;
+                        if (p.alpha <= 0) {
+                            particles.splice(i, 1);
+                        } else {
+                            ctx.globalAlpha = p.alpha;
+                            ctx.fillStyle = p.color;
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                    ctx.globalAlpha = 1;
+                    animationFrame = requestAnimationFrame(loop);
+                };
+                loop();
+
+                return () => {
+                    clearInterval(interval);
+                    cancelAnimationFrame(animationFrame);
+                    window.removeEventListener('resize', resize);
+                };
+            }, []);
+
+            return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-[60]" />;
+        };
+
+        // --- 图标组件 ---
+        const Star = ({ active }) => (
+            <svg 
+                className={`w-8 h-8 md:w-10 md:h-10 ${active ? 'text-yellow-400 drop-shadow-md scale-110' : 'text-gray-300 scale-100'} transition-all duration-300 ease-bounce`} 
+                fill="currentColor" 
+                viewBox="0 0 20 20"
+            >
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+            </svg>
+        );
+
+        const CheckCircle = () => (
+            <svg className="w-20 h-20 text-green-500 mb-4 animate-bounce drop-shadow-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        );
+
+        const XCircle = () => (
+            <svg className="w-20 h-20 text-red-500 mb-4 animate-bounce drop-shadow-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        );
+
+        // --- 游戏数据配置 ---
+        const HOTSPOTS = [
+            { id: 2, correct: 'B', name: '主题', explanation: '回信主题应加“回复：”。', explanationEn: 'The reply subject should include "回复：" (Reply:).' },
+            { id: 1, correct: 'A', name: '称呼', explanation: '称呼应只写名字，因为是朋友。', explanationEn: 'The salutation should only include the name, as you are writing to a friend.' },
+            { id: 4, correct: 'A', name: '目的', explanation: '第二段必须写出写电邮的目的。', explanationEn: 'The second paragraph must state the purpose of writing the email.' },
+            { id: 3, correct: 'B', name: '结束语', explanation: '结束语要有“希望早日收到你的回复电邮”。', explanationEn: 'The closing should include "希望早日收到你的回复电邮" (Hope to receive your reply soon).' },
+            { id: 5, correct: 'A', name: '署名', explanation: '私人电邮在署名上面要空两格写“祝好”两个字。', explanationEn: 'For personal emails, write "祝好" (Best wishes) with a two-space indentation above the signature.' }
+        ];
+
+        function App() {
+            const [foundIds, setFoundIds] = useState([]);
+            const [currentSpot, setCurrentSpot] = useState(null);
+            const [feedback, setFeedback] = useState(null); 
+            const [showVictory, setShowVictory] = useState(false);
+
+            // 处理点击不同点
+            const handleSpotClick = (id) => {
+                if (currentSpot || feedback || showVictory) return; 
+                const hit = HOTSPOTS.find(h => h.id === id);
+                if (hit && !foundIds.includes(hit.id)) {
+                    setCurrentSpot(hit);
+                }
+            };
+
+            // 处理用户作答
+            const handleAnswer = (choice) => {
+                const isCorrect = choice === currentSpot.correct;
+                setFeedback({
+                    isCorrect,
+                    text: currentSpot.explanation,
+                    textEn: currentSpot.explanationEn
+                });
+            };
+
+            // 关闭反馈框并更新游戏进度
+            const closeFeedback = () => {
+                const spotId = currentSpot.id;
+                setCurrentSpot(null);
+                setFeedback(null);
+                
+                setFoundIds(prev => {
+                    const next = [...prev, spotId];
+                    if (next.length === HOTSPOTS.length) {
+                        setTimeout(() => setShowVictory(true), 400);
+                    }
+                    return next;
+                });
+            };
+
+            // 渲染单封电邮内容
+            const EmailCard = ({ type }) => {
+                const renderSpot = (id, content, className = "") => {
+                    const isFound = foundIds.includes(id);
+                    return (
+                        <div 
+                            onClick={() => handleSpotClick(id)}
+                            className={`relative cursor-pointer transition-all duration-200 group ${className}`}
+                        >
+                            <div className={`absolute inset-0 -m-2 rounded-lg transition-colors duration-200 ${isFound ? 'border-4 border-red-500 border-dashed bg-red-400/20' : ''}`}></div>
+                            <div className="relative z-10">{content}</div>
+                        </div>
+                    );
+                };
+
+                return (
+                    <div className="w-full md:w-1/2 flex flex-col relative mt-6 md:mt-0">
+                        <div 
+                            className={`absolute -top-6 left-1/2 -translate-x-1/2 ${type === 'A' ? 'bg-yellow-400 rotate-[-4deg]' : 'bg-sky-400 rotate-[4deg]'} border-4 border-black rounded-2xl px-10 py-3 font-black text-3xl z-20 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:scale-110 transition-transform cursor-default`}
+                            style={{ fontFamily: '"ZCOOL KuaiLe", "Comic Sans MS", cursive' }}
+                        >
+                            图 {type}
+                        </div>
+                        <div className="bg-white p-6 md:p-8 border-4 border-black rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] mt-2 font-serif text-lg md:text-xl text-gray-800 leading-relaxed text-left flex-1">
+                            {renderSpot(2, <div>{type === 'A' ? '主题：上补习课' : '主题：回复：上补习课'}</div>, "mb-6 font-bold")}
+                            
+                            {renderSpot(1, <div>{type === 'A' ? '明华：' : '陈明华：'}</div>, "mb-4 font-bold")}
+
+                            <p className="mb-4 indent-[2em]">你好！很高兴收到你的电邮。</p>
+                            
+                            {renderSpot(4, 
+                                type === 'A' ? (
+                                    <p className="mb-4 indent-[2em]">你在上一封电邮中提到你的成绩不好，我写这封电邮的目的是跟你分享一下我的看法。</p>
+                                ) : (
+                                    <div className="h-10 mb-4 w-full"></div> 
+                                )
+                            )}
+
+                            <p className="mb-4 indent-[2em]">我觉得补习对有些人有帮助，但也要看补习的方式和老师适不适合自己。如果只是去补习，但上课没有专心听，或者不明白的问题没有问清楚，那成绩当然不会进步。</p>
+
+                            <div className="mb-4 indent-[2em]">
+                                除了补习，我有两个建议给你：<br/>
+                                第一，安排好时间，自己复习。每天放学后，可以花 30 分钟温习老师当天教的内容，这样可以加深记忆。<br/>
+                                第二，向老师或同学请教问题。如果有不懂的地方，不要害羞，要主动问老师或同学，这样学习会更有效。
+                            </div>
+
+                            {renderSpot(3, 
+                                <p className="mb-8 indent-[2em]">{type === 'A' ? '先写到这里。' : '时间不早了，先写到这里，希望早日收到你的回复电邮。'}</p>
+                            )}
+
+                            {renderSpot(5, 
+                                type === 'A' ? (
+                                    <div className="mt-8">
+                                        <div className="indent-[2em] mb-4">祝好！</div>
+                                        <div>慧丽</div>
+                                    </div>
+                                ) : (
+                                    <div className="mt-8 pt-[3.5rem]">
+                                        <div>慧丽</div>
+                                    </div>
+                                )
+                            )}
+                        </div>
+                    </div>
+                );
+            };
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-[#FFF9D2] via-[#FFE4E1] to-[#D4F0FF] font-sans p-4 md:p-8 flex flex-col items-center select-none overflow-x-hidden relative">
+                    {/* 页面头部 & 进度栏 */}
+                    <div className="w-full max-w-5xl flex flex-col items-center mb-10">
+                        <h1 
+                            className="text-5xl md:text-6xl font-black text-[#0077b6] tracking-wide mb-6 text-center drop-shadow-[4px_4px_0px_rgba(255,255,255,1)] hover:scale-105 transition-transform mt-4"
+                            style={{ fontFamily: '"ZCOOL KuaiLe", "Comic Sans MS", cursive' }}
+                        >
+                            📧 电邮格式找不同
+                        </h1>
+                        
+                        {/* 提示气泡，增加英文翻译 */}
+                        <div className="mb-8 bg-white border-4 border-black font-bold px-8 py-3 rounded-[2rem] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-gray-800 animate-pulse z-10 hover:scale-105 transition-transform text-center flex flex-col items-center">
+                            <span 
+                                className="text-xl md:text-2xl" 
+                                style={{ fontFamily: '"ZCOOL KuaiLe", "Comic Sans MS", cursive' }}
+                            >
+                                💡 提示：仔细观察两封电邮的不同之处，点击有区别的文字区域！
+                            </span>
+                            <span className="text-sm md:text-base text-gray-500 mt-1 font-sans font-medium border-t-2 border-gray-100 pt-1 w-full">
+                                Tip: Carefully observe the differences and click on the text areas that differ!
+                            </span>
+                        </div>
+
+                        {/* 更活泼的进度条 */}
+                        <div className="bg-[#FFE6F0] border-4 border-black rounded-full px-6 py-4 flex items-center justify-center gap-2 md:gap-4 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] w-full max-w-xl hover:-translate-y-1 transition-transform">
+                            <span 
+                                className="font-black text-2xl md:text-3xl text-rose-500 drop-shadow-sm mr-1 md:mr-2 whitespace-nowrap"
+                                style={{ fontFamily: '"ZCOOL KuaiLe", "Comic Sans MS", cursive' }}
+                            >
+                                🌟 进度：
+                            </span>
+                            <div className="flex gap-1 md:gap-2">
+                                {HOTSPOTS.map((_, i) => (
+                                    <Star key={i} active={i < foundIds.length} />
+                                ))}
+                            </div>
+                            <div 
+                                className="font-black text-2xl md:text-3xl text-white bg-rose-500 px-5 py-1 md:py-2 rounded-full border-4 border-black shadow-[inset_0_-4px_0_rgba(0,0,0,0.2)] ml-2 md:ml-4 rotate-3"
+                                style={{ fontFamily: '"ZCOOL KuaiLe", "Comic Sans MS", cursive' }}
+                            >
+                                {foundIds.length}/5
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* 游戏主区域（纯文本渲染替代图片） */}
+                    <div className="flex flex-col md:flex-row gap-8 md:gap-12 items-stretch justify-center max-w-6xl w-full">
+                        <EmailCard type="A" />
+                        <EmailCard type="B" />
+                    </div>
+
+                    {/* 1. 问答选择模态框 */}
+                    {currentSpot && !feedback && (
+                        <div className="fixed inset-0 bg-sky-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                            <div className="bg-[#FFD8A8] border-4 border-black rounded-[2rem] p-8 max-w-md w-full shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] animate-pop-in">
+                                <h3 className="text-3xl font-black text-center mb-6 text-gray-900">🔍 发现不同！</h3>
+                                <p className="text-xl text-center mb-8 font-bold text-gray-800 leading-relaxed">
+                                    关于<span className="text-red-600 bg-white px-2 py-1 rounded-md mx-1 border-2 border-black">{currentSpot.name}</span>的格式，<br/>
+                                    你觉得哪边是正确的？
+                                </p>
+                                
+                                <div className="flex gap-4 justify-center">
+                                    <button 
+                                        onClick={() => handleAnswer('A')}
+                                        className="flex-1 bg-yellow-400 hover:bg-yellow-300 text-black font-black text-2xl py-4 border-4 border-black rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[4px] active:translate-y-[4px] transition-all"
+                                    >
+                                        👈 图 A
+                                    </button>
+                                    <button 
+                                        onClick={() => handleAnswer('B')}
+                                        className="flex-1 bg-sky-400 hover:bg-sky-300 text-black font-black text-2xl py-4 border-4 border-black rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[4px] active:translate-y-[4px] transition-all"
+                                    >
+                                        图 B 👉
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* 2. 即时反馈解析模态框 */}
+                    {feedback && (
+                        <div className="fixed inset-0 bg-sky-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                            <div className="bg-white border-4 border-black rounded-[2rem] p-8 max-w-md w-full shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] flex flex-col items-center text-center animate-pop-in">
+                                {feedback.isCorrect ? <CheckCircle /> : <XCircle />}
+                                
+                                <h3 className={`text-4xl font-black mb-6 ${feedback.isCorrect ? 'text-green-600' : 'text-red-600'}`}>
+                                    {feedback.isCorrect ? '太棒了！' : '哎呀，不对哦！'}
+                               </h3>
+                                
+                                <div className="bg-gray-50 border-4 border-gray-200 rounded-2xl p-5 mb-8 w-full relative text-left">
+                                    <span className="absolute -top-4 -left-2 text-4xl text-gray-300 font-serif">"</span>
+                                    <div className="z-10 relative">
+                                        <p className="text-xl font-bold text-gray-700 leading-relaxed mb-3">
+                                            {feedback.text}
+                                        </p>
+                                        <p className="text-base font-medium text-gray-500 leading-relaxed border-t-2 border-gray-200 pt-3">
+                                            {feedback.textEn}
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                <button 
+                                    onClick={closeFeedback}
+                                    className={`w-full text-black font-black text-2xl py-4 border-4 border-black rounded-2xl shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[6px] active:translate-y-[6px] transition-all
+                                        ${feedback.isCorrect ? 'bg-green-400 hover:bg-green-300' : 'bg-orange-400 hover:bg-orange-300'}
+                                    `}
+                                >
+                                    明白啦！
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* 3. 终极胜利通关模态框 */}
+                    {showVictory && (
+                        <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50 p-4">
+                            <Fireworks />
+                            <div className="bg-[#FFE6F0] border-4 border-black rounded-[2rem] p-8 max-w-lg w-full shadow-[16px_16px_0px_0px_rgba(0,0,0,1)] flex flex-col items-center text-center relative z-10 animate-pop-in">
+                                <div className="text-8xl mb-6 drop-shadow-lg">🎉</div>
+                                
+                                <h2 
+                                    className="text-5xl md:text-6xl font-black text-rose-500 mb-6 tracking-wider drop-shadow-[2px_2px_0px_rgba(0,0,0,0.8)]" 
+                                    style={{ fontFamily: '"ZCOOL KuaiLe", "Comic Sans MS", cursive' }}
+                                >
+                                    恭喜过关！
+                                </h2>
+                                
+                                <div className="bg-white border-4 border-black rounded-2xl p-6 mb-8 w-full shadow-inner">
+                                    <p className="text-xl font-bold text-gray-800 mb-4 leading-relaxed">
+                                        你已经完全掌握了私人电邮的格式！
+                                    </p>
+                                    <span className="text-2xl font-black text-rose-500 bg-rose-100 px-4 py-2 rounded-lg border-2 border-rose-300 inline-block rotate-[-2deg]">
+                                        老师相信你一定行的！💪
+                                    </span>
+                                </div>
+                                
+                                <button 
+                                    onClick={() => {
+                                        setFoundIds([]);
+                                        setShowVictory(false);
+                                    }}
+                                    className="bg-blue-400 hover:bg-blue-300 text-black font-black text-2xl py-4 px-10 border-4 border-black rounded-2xl shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[6px] active:translate-y-[6px] transition-all flex items-center gap-2"
+                                >
+                                    再玩一次 <span className="text-3xl">🔄</span>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
